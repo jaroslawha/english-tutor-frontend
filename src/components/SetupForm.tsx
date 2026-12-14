@@ -34,7 +34,6 @@ interface SetupFormProps {
 export default function SetupForm({ initialConfig, isSubmitting, onStart }: SetupFormProps) {
   const [level, setLevel] = useState<LevelId>(initialConfig.level);
   const [topic, setTopic] = useState<string>(initialConfig.topic);
-  const [materials, setMaterials] = useState<string>(initialConfig.materials);
   const [vocabInput, setVocabInput] = useState<string>("");
   const [vocabList, setVocabList] = useState<string[]>(initialConfig.vocabulary);
   const [correctionStyle, setCorrectionStyle] = useState<CorrectionStyle>(initialConfig.correction_style);
@@ -47,13 +46,6 @@ export default function SetupForm({ initialConfig, isSubmitting, onStart }: Setu
       setSecurityNotice("Wykryto nietypowe frazy sterujące — zostaną automatycznie zneutralizowane przed wysłaniem.");
     } else {
       setSecurityNotice(null);
-    }
-  };
-
-  const handleMaterialsChange = (val: string) => {
-    setMaterials(val);
-    if (hasSuspiciousInjection(val)) {
-      setSecurityNotice("Wykryto nietypowe frazy sterujące w notatkach — zostaną zneutralizowane dla bezpieczeństwa.");
     }
   };
 
@@ -82,7 +74,6 @@ export default function SetupForm({ initialConfig, isSubmitting, onStart }: Setu
       return;
     }
 
-    const cleanMaterials = sanitizeInput(materials, LIMITS.materialsMax);
     const cleanVocab = vocabList
       .map((w) => sanitizeInput(w, LIMITS.vocabItemMax))
       .filter(Boolean)
@@ -92,7 +83,7 @@ export default function SetupForm({ initialConfig, isSubmitting, onStart }: Setu
       ...initialConfig,
       level,
       topic: cleanTopic,
-      materials: cleanMaterials,
+      materials: "",
       vocabulary: cleanVocab,
       correction_style: correctionStyle,
       duration_seconds: durationSeconds,
@@ -101,7 +92,6 @@ export default function SetupForm({ initialConfig, isSubmitting, onStart }: Setu
 
   return (
     <div className="mx-auto max-w-3xl rounded-3xl border border-sky-200/90 bg-white/90 p-6 sm:p-8 shadow-[0_14px_40px_-14px_rgba(14,116,144,0.18)] backdrop-blur-sm">
-      {/* Nagłówek */}
       <div className="mb-7 flex flex-wrap items-start justify-between gap-4 border-b border-sky-100 pb-5">
         <div>
           <span className="inline-flex items-center gap-2 rounded-full bg-sky-100 px-3.5 py-1 text-xs font-semibold text-sky-800">
@@ -112,7 +102,7 @@ export default function SetupForm({ initialConfig, isSubmitting, onStart }: Setu
             Konfiguracja rozmowy z lektorem AI
           </h1>
           <p className="mt-1.5 text-sm text-slate-600">
-            Słówka możesz wpisać <strong>po polsku lub po angielsku</strong>. Rozmawiasz po angielsku, a po rundzie dostajesz podsumowanie PL i PDF 1×A4.
+            Wpisz słówka do szlifowania <strong>po polsku lub po angielsku</strong>. Po 2-minutowej rundzie otrzymasz podsumowanie PL i PDF 1×A4.
           </p>
         </div>
 
@@ -141,7 +131,7 @@ export default function SetupForm({ initialConfig, isSubmitting, onStart }: Setu
       )}
 
       <form onSubmit={handleSubmit} className="space-y-6">
-        {/* Poziom */}
+        {/* 1. Poziom */}
         <div>
           <label className="block text-sm font-semibold text-slate-800 mb-2.5">1. Poziom języka</label>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -166,7 +156,7 @@ export default function SetupForm({ initialConfig, isSubmitting, onStart }: Setu
           </div>
         </div>
 
-        {/* Temat */}
+        {/* 2. Temat */}
         <div>
           <div className="flex items-center justify-between mb-2">
             <label htmlFor="topic" className="text-sm font-semibold text-slate-800">
@@ -204,14 +194,14 @@ export default function SetupForm({ initialConfig, isSubmitting, onStart }: Setu
           </div>
         </div>
 
-        {/* Słownictwo PL / EN */}
+        {/* 3. Jedno pole: słówka do szlifowania */}
         <div>
           <div className="flex items-center justify-between mb-2">
             <label htmlFor="vocab" className="text-sm font-semibold text-slate-800">
-              3. Słówka i zwroty do przećwiczenia (po polsku lub angielsku)
+              3. Słówka do szlifowania (po polsku lub angielsku)
             </label>
             <span className="text-xs text-slate-500">
-              {vocabList.length}/{LIMITS.vocabMaxCount} · max {LIMITS.vocabItemMax} znaków/pozycję
+              {vocabList.length}/{LIMITS.vocabMaxCount} · max {LIMITS.vocabItemMax} znaków/słówko
             </span>
           </div>
           <div className="flex gap-2">
@@ -224,7 +214,7 @@ export default function SetupForm({ initialConfig, isSubmitting, onStart }: Setu
               onKeyDown={(e) => {
                 if (e.key === "Enter") handleAddVocab(e);
               }}
-              placeholder="np. rachunek, opóźnienie lotu, schedule, recommend..."
+              placeholder="Wpisz słówko po polsku lub angielsku (np. rachunek, schedule) i naciśnij Enter..."
               className="flex-1 rounded-2xl border border-sky-200 bg-sky-50/50 px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-sky-200/70"
             />
             <button
@@ -258,68 +248,45 @@ export default function SetupForm({ initialConfig, isSubmitting, onStart }: Setu
           )}
         </div>
 
-        {/* Materiały + styl korekty + czas rundy */}
+        {/* 4. Styl korekty + czas rundy */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           <div>
-            <div className="flex items-center justify-between mb-2">
-              <label htmlFor="materials" className="text-sm font-semibold text-slate-800">
-                4. Materiały / notatki do rozmowy
-              </label>
-              <span className="text-xs text-slate-500">
-                {materials.length}/{LIMITS.materialsMax}
-              </span>
-            </div>
-            <textarea
-              id="materials"
-              rows={4}
-              maxLength={LIMITS.materialsMax}
-              value={materials}
-              onChange={(e) => handleMaterialsChange(e.target.value)}
-              placeholder="Wklej krótką notatkę, zagadnienia lub pytania, które chcesz poćwiczyć..."
-              className="w-full rounded-2xl border border-sky-200 bg-sky-50/50 p-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-sky-200/70"
-            />
+            <label htmlFor="correction" className="block text-sm font-semibold text-slate-800 mb-2">
+              4. Reakcja lektora w trakcie rozmowy
+            </label>
+            <select
+              id="correction"
+              value={correctionStyle}
+              onChange={(e) => setCorrectionStyle(e.target.value as CorrectionStyle)}
+              className="w-full rounded-2xl border border-sky-200 bg-sky-50/50 px-3.5 py-2.5 text-sm text-slate-900 focus:border-sky-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-sky-200/70"
+            >
+              <option value="end_of_turn">Krótka poprawka na końcu wypowiedzi</option>
+              <option value="gentle_inline">Łagodnie bez przerywania toku</option>
+              <option value="only_summary">Nie przerywaj wcale — wszystko w podsumowaniu</option>
+            </select>
           </div>
 
-          <div className="space-y-4">
-            <div>
-              <label htmlFor="correction" className="block text-sm font-semibold text-slate-800 mb-2">
-                Reakcja lektora w trakcie rozmowy
-              </label>
-              <select
-                id="correction"
-                value={correctionStyle}
-                onChange={(e) => setCorrectionStyle(e.target.value as CorrectionStyle)}
-                className="w-full rounded-2xl border border-sky-200 bg-sky-50/50 px-3.5 py-2.5 text-sm text-slate-900 focus:border-sky-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-sky-200/70"
-              >
-                <option value="end_of_turn">Krótka poprawka na końcu wypowiedzi</option>
-                <option value="gentle_inline">Łagodnie bez przerywania toku</option>
-                <option value="only_summary">Nie przerywaj wcale — wszystko w podsumowaniu</option>
-              </select>
-            </div>
-
-            <div>
-              <span className="block text-sm font-semibold text-slate-800 mb-2">Czas trwania rundy</span>
-              <div className="flex gap-2">
-                {[60, 120].map((sec) => (
-                  <button
-                    key={sec}
-                    type="button"
-                    onClick={() => setDurationSeconds(sec)}
-                    className={`flex-1 rounded-xl border py-2 text-xs font-semibold transition cursor-pointer ${
-                      durationSeconds === sec
-                        ? "border-sky-500 bg-sky-100 text-sky-900"
-                        : "border-sky-200 bg-white text-slate-600 hover:bg-sky-50"
-                    }`}
-                  >
-                    {sec === 60 ? "1 minuta" : "2 minuty (max)"}
-                  </button>
-                ))}
-              </div>
+          <div>
+            <span className="block text-sm font-semibold text-slate-800 mb-2">Czas trwania rundy</span>
+            <div className="flex gap-2">
+              {[60, 120].map((sec) => (
+                <button
+                  key={sec}
+                  type="button"
+                  onClick={() => setDurationSeconds(sec)}
+                  className={`flex-1 rounded-xl border py-2 text-xs font-semibold transition cursor-pointer ${
+                    durationSeconds === sec
+                      ? "border-sky-500 bg-sky-100 text-sky-900"
+                      : "border-sky-200 bg-white text-slate-600 hover:bg-sky-50"
+                  }`}
+                >
+                  {sec === 60 ? "1 minuta" : "2 minuty (max)"}
+                </button>
+              ))}
             </div>
           </div>
         </div>
 
-        {/* Przycisk startu */}
         <div className="pt-3 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-sky-100">
           <span className="text-xs text-slate-500">
             Rozmowa odbywa się strumieniowo po angielsku z automatycznym limitem czasu rundy.
@@ -336,4 +303,4 @@ export default function SetupForm({ initialConfig, isSubmitting, onStart }: Setu
       </form>
     </div>
   );
-      }
+}
