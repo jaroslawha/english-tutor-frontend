@@ -8,6 +8,11 @@ import { RoundConfig, RoundSummary, TranscriptTurn } from "@/lib/security";
 
 type Step = "setup" | "live" | "loading_summary" | "feedback";
 
+interface BannerErrorState {
+  code: string;
+  message: string;
+}
+
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 const WS_BASE = process.env.NEXT_PUBLIC_WS_URL || "ws://localhost:8000";
 
@@ -22,15 +27,32 @@ const DEFAULT_CONFIG: RoundConfig = {
   handoff_note: "",
 };
 
+async function parseBackendError(res: Response, fallbackMessage: string): Promise<BannerErrorState> {
+  try {
+    const data = await res.json();
+    const code = data?.code ? String(data.code) : `HTTP_${res.status}`;
+    const detail = data?.detail || data?.message || fallbackMessage;
+    return {
+      code,
+      message: String(detail),
+    };
+  } catch {
+    return {
+      code: `HTTP_${res.status}`,
+      message: fallbackMessage,
+    };
+  }
+}
+
 export default function HomePage() {
   const [step, setStep] = useState<Step>("setup");
   const [config, setConfig] = useState<RoundConfig>(DEFAULT_CONFIG);
   const [summary, setSummary] = useState<RoundSummary | null>(null);
   const [isPreparing, setIsPreparing] = useState<boolean>(false);
-  const [errorBanner, setErrorBanner] = useState<string | null>(null);
+  const [bannerError, setBannerError] = useState<BannerErrorState | null>(null);
 
   const handleStartRound = async (cleanCfg: RoundConfig) => {
-    setErrorBanner(null);
+    setBannerError(null);
     setIsPreparing(true);
     try {
       const res = await fetch(`${API_BASE}/api/session/prepare`, {
@@ -39,14 +61,18 @@ export default function HomePage() {
         body: JSON.stringify(cleanCfg),
       });
       if (!res.ok) {
-        const errData = await res.json().catch(() => ({}));
-        throw new Error(errData.detail || "Nie udało się przygotować sesji.");
+        const parsedErr = await parseBackendError(res, "Nie udało się przygotować sesji.");
+        setBannerError(parsedErr);
+        return;
       }
       const data = await res.json();
       setConfig(data.clean_config || cleanCfg);
       setStep("live");
-    } catch (err) {
-      setErrorBanner(err instanceof Error ? err.message : "Błąd połączenia z backendem.");
+    } catch {
+      setBannerError({
+        code: "NETWORK_ERROR",
+        message: "Błąd połączenia z backendem. Sprawdź, czy serwer na Renderze jest aktywny.",
+      });
     } finally {
       setIsPreparing(false);
     }
@@ -54,7 +80,7 @@ export default function HomePage() {
 
   const handleRoundFinished = async (transcript: TranscriptTurn[]) => {
     setStep("loading_summary");
-    setErrorBanner(null);
+    setBannerError(null);
     try {
       const res = await fetch(`${API_BASE}/api/round/summary`, {
         method: "POST",
@@ -62,14 +88,19 @@ export default function HomePage() {
         body: JSON.stringify({ config, transcript }),
       });
       if (!res.ok) {
-        const errData = await res.json().catch(() => ({}));
-        throw new Error(errData.detail || "Nie udało się pobrać podsumowania.");
+        const parsedErr = await parseBackendError(res, "Nie udało się pobrać podsumowania.");
+        setBannerError(parsedErr);
+        setStep("setup");
+        return;
       }
       const data: RoundSummary = await res.json();
       setSummary(data);
       setStep("feedback");
-    } catch (err) {
-      setErrorBanner(err instanceof Error ? err.message : "Błąd podczas generowania feedbacku.");
+    } catch {
+      setBannerError({
+        code: "SUMMARY_NETWORK_ERROR",
+        message: "Błąd podczas generowania feedbacku. Spróbuj ponownie.",
+      });
       setStep("setup");
     }
   };
@@ -104,9 +135,18 @@ export default function HomePage() {
 
   return (
     <main className="py-8 px-4">
-      {errorBanner && (
-        <div className="no-print mx-auto mb-5 max-w-3xl rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-800">
-          {errorBanner}
+      {bannerError && (
+        <div
+          role="alert"
+          className="no-print mx-auto mb-5 max-w-3xl rounded-2xl border border-rose-200 bg-rose-50/95 px-4 py-3 text-xs text-rose-900 shadow-2xs"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-bold text-rose-950">Komunikat z backendu</span>
+            <span className="rounded-lg border border-rose-300 bg-white px-2 py-0.5 font-mono text-[11px] font-semibold text-rose-800">
+              Kod: {bannerError.code}
+            </span>
+          </div>
+          <p className="mt-1 leading-relaxed text-rose-800">{bannerError.message}</p>
         </div>
       )}
 
