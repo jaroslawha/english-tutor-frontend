@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useState } from "react";
-import SetupForm from "@/components/SetupForm";
-import LiveSession from "@/components/LiveSession";
-import FeedbackView from "@/components/FeedbackView";
-import { RoundConfig, RoundSummary, TranscriptTurn } from "@/lib/security";
+import SetupForm from "../components/SetupForm";
+import LiveSession from "../components/LiveSession";
+import FeedbackView from "../components/FeedbackView";
+import { RoundConfig, RoundSummary, TranscriptTurn } from "../lib/security";
 
 type Step = "setup" | "live" | "loading_summary" | "feedback";
 
@@ -105,7 +105,6 @@ export default function HomePage() {
     }
   };
 
-  // Opcja 1: Kontynuuj rozmowę na ten sam temat od razu w kolejnej rundzie
   const handleContinueSameTopic = () => {
     const nextConfig: RoundConfig = {
       ...config,
@@ -121,7 +120,6 @@ export default function HomePage() {
     void handleStartRound(nextConfig);
   };
 
-  // Opcja 2: Rozpocznij nową rozmowę z uzupełnionym formularzem do edycji (np. dopisanie nowych słówek)
   const handleStartNewEdited = () => {
     const editedConfig: RoundConfig = {
       ...config,
