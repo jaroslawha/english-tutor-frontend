@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { RoundConfig, RoundSummary } from "@/lib/security";
+import { RoundConfig, RoundSummary } from "../lib/security";
 import PrintableA4Summary from "./PrintableA4Summary";
 
 interface FeedbackViewProps {
@@ -48,7 +48,6 @@ export default function FeedbackView({
           {summary.summary_overview}
         </p>
 
-        {/* Co poszło dobrze + Słownictwo do szlifowania */}
         <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-5">
           <div className="rounded-2xl border border-sky-100 bg-sky-50/40 p-4">
             <h3 className="text-sm font-bold text-sky-950 mb-2.5">Co poszło dobrze</h3>
@@ -78,7 +77,6 @@ export default function FeedbackView({
           </div>
         </div>
 
-        {/* Poprawki */}
         {(summary.corrections || []).length > 0 && (
           <div className="mt-6">
             <h3 className="text-sm font-bold text-slate-900 mb-3">Poprawki i lepsze sformułowania</h3>
@@ -101,7 +99,6 @@ export default function FeedbackView({
           </div>
         )}
 
-        {/* Wskazówka */}
         {summary.study_tip_pl && (
           <div className="mt-6 rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3 text-xs text-sky-950">
             <strong className="font-semibold">Wskazówka do nauki: </strong>
@@ -109,7 +106,6 @@ export default function FeedbackView({
           </div>
         )}
 
-        {/* Dwie główne opcje przejścia dalej */}
         <div className="mt-7 pt-5 border-t border-sky-100 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
           <button
             type="button"
@@ -129,7 +125,6 @@ export default function FeedbackView({
         </div>
       </div>
 
-      {/* Arkusz do druku / PDF ściśle 1 strona A4 */}
       <PrintableA4Summary config={config} summary={summary} />
     </>
   );
