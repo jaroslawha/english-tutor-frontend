@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { PcmAudioPlayer, float32ToPcm16Buffer } from "@/lib/audio";
-import { RoundConfig, TranscriptTurn } from "@/lib/security";
+import { PcmAudioPlayer, float32ToPcm16Buffer } from "../lib/audio";
+import { RoundConfig, TranscriptTurn } from "../lib/security";
 
 interface LiveSessionProps {
   config: RoundConfig;
@@ -248,7 +248,6 @@ export default function LiveSession({ config, wsBaseUrl, onRoundFinished }: Live
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Odliczanie czasu rundy (maksymalnie 120s) — zatrzymuje się przy błędzie sesji
   useEffect(() => {
     if (sessionError) return;
 
@@ -310,7 +309,6 @@ export default function LiveSession({ config, wsBaseUrl, onRoundFinished }: Live
         </div>
       </div>
 
-      {/* Czytelny komunikat błędu wraz z kodem błędu z backendu */}
       {sessionError && (
         <div
           role="alert"
@@ -326,7 +324,6 @@ export default function LiveSession({ config, wsBaseUrl, onRoundFinished }: Live
         </div>
       )}
 
-      {/* Słownictwo do szlifowania */}
       {config.vocabulary.length > 0 && (
         <div className="mt-5">
           <div className="text-xs font-semibold text-sky-900 mb-2">Słówka do szlifowania w tej rundzie:</div>
@@ -343,7 +340,6 @@ export default function LiveSession({ config, wsBaseUrl, onRoundFinished }: Live
         </div>
       )}
 
-      {/* Podgląd wypowiedzi lektora */}
       <div className="mt-5 rounded-2xl border border-sky-100 bg-sky-50/50 p-4 min-h-[120px] max-h-[220px] overflow-y-auto">
         <div className="text-[11px] font-semibold uppercase tracking-wider text-sky-700 mb-1.5">
           Wypowiedzi lektora (EN)
@@ -367,7 +363,6 @@ export default function LiveSession({ config, wsBaseUrl, onRoundFinished }: Live
         )}
       </div>
 
-      {/* Sterowanie */}
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
         <button
           type="button"
@@ -400,4 +395,4 @@ export default function LiveSession({ config, wsBaseUrl, onRoundFinished }: Live
       </div>
     </div>
   );
-                                     }
+}
