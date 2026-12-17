@@ -1,41 +1,30 @@
 @import "tailwindcss";
 
 @layer base {
+  html,
   body {
-    background: linear-gradient(180deg, #e8f3ff 0%, #f4f9ff 50%, #e1f0ff 100%);
+    min-height: 100%;
+    background: linear-gradient(180deg, #f0f9ff 0%, #e0f2fe 45%, #f8fafc 100%);
     color: #0f172a;
-    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
   }
 }
 
-/* Wydruk i zapis do PDF: sztywno maksymalnie 1 strona A4 */
 @media print {
   @page {
     size: A4 portrait;
-    margin: 8mm;
-  }
-
-  html,
-  body {
-    background: #ffffff !important;
-    color: #0f172a !important;
-    width: 210mm;
-    height: 297mm;
-    overflow: hidden !important;
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
+    margin: 10mm;
   }
 
   .no-print {
     display: none !important;
   }
 
-  .print-a4-sheet {
+  .print-only-a4 {
     display: block !important;
-    width: 194mm !important;
-    max-height: 281mm !important;
-    overflow: hidden !important;
-    page-break-after: avoid;
-    break-after: avoid;
   }
+}
+
+.print-only-a4 {
+  display: none;
 }
