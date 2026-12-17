@@ -8,7 +8,7 @@ import {
   RoundConfig,
   hasSuspiciousInjection,
   sanitizeInput,
-} from "@/lib/security";
+} from "../lib/security";
 
 const LEVELS: Array<{ id: LevelId; label: string; desc: string }> = [
   { id: "A1", label: "A1 · Początkujący", desc: "Proste zdania, wolne tempo, wsparcie" },
@@ -131,7 +131,6 @@ export default function SetupForm({ initialConfig, isSubmitting, onStart }: Setu
       )}
 
       <form onSubmit={handleSubmit} className="space-y-6">
-        {/* 1. Poziom */}
         <div>
           <label className="block text-sm font-semibold text-slate-800 mb-2.5">1. Poziom języka</label>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -156,7 +155,6 @@ export default function SetupForm({ initialConfig, isSubmitting, onStart }: Setu
           </div>
         </div>
 
-        {/* 2. Temat */}
         <div>
           <div className="flex items-center justify-between mb-2">
             <label htmlFor="topic" className="text-sm font-semibold text-slate-800">
@@ -194,7 +192,6 @@ export default function SetupForm({ initialConfig, isSubmitting, onStart }: Setu
           </div>
         </div>
 
-        {/* 3. Jedno pole: słówka do szlifowania */}
         <div>
           <div className="flex items-center justify-between mb-2">
             <label htmlFor="vocab" className="text-sm font-semibold text-slate-800">
@@ -248,7 +245,6 @@ export default function SetupForm({ initialConfig, isSubmitting, onStart }: Setu
           )}
         </div>
 
-        {/* 4. Styl korekty + czas rundy */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           <div>
             <label htmlFor="correction" className="block text-sm font-semibold text-slate-800 mb-2">
