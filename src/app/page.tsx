@@ -13,8 +13,8 @@ interface BannerErrorState {
   message: string;
 }
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
-const WS_BASE = process.env.NEXT_PUBLIC_WS_URL || "ws://localhost:8000";
+const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/$/, "");
+const WS_BASE = (process.env.NEXT_PUBLIC_WS_URL || "ws://localhost:8000").replace(/\/$/, "");
 
 const DEFAULT_CONFIG: RoundConfig = {
   level: "A2",
@@ -44,6 +44,20 @@ async function parseBackendError(res: Response, fallbackMessage: string): Promis
   }
 }
 
+async function fetchWithTimeout(
+  url: string,
+  options: RequestInit,
+  timeoutMs = 25000
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export default function HomePage() {
   const [step, setStep] = useState<Step>("setup");
   const [config, setConfig] = useState<RoundConfig>(DEFAULT_CONFIG);
@@ -54,12 +68,23 @@ export default function HomePage() {
   const handleStartRound = async (cleanCfg: RoundConfig) => {
     setBannerError(null);
     setIsPreparing(true);
+
+    const requestInit: RequestInit = {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(cleanCfg),
+    };
+
     try {
-      const res = await fetch(`${API_BASE}/api/session/prepare`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(cleanCfg),
-      });
+      let res: Response;
+      try {
+        res = await fetchWithTimeout(`${API_BASE}/api/session/prepare`, requestInit, 25000);
+      } catch {
+        // Jedno krótkie ponowienie na wypadek wybudzania instancji na Renderze
+        await new Promise((r) => setTimeout(r, 1500));
+        res = await fetchWithTimeout(`${API_BASE}/api/session/prepare`, requestInit, 35000);
+      }
+
       if (!res.ok) {
         const parsedErr = await parseBackendError(res, "Nie udało się przygotować sesji.");
         setBannerError(parsedErr);
@@ -71,7 +96,8 @@ export default function HomePage() {
     } catch {
       setBannerError({
         code: "NETWORK_ERROR",
-        message: "Błąd połączenia z backendem. Sprawdź, czy serwer na Renderze jest aktywny.",
+        message:
+          "Błąd połączenia z backendem (po próbie ponowienia). Sprawdź status usługi na Renderze i połączenie sieciowe.",
       });
     } finally {
       setIsPreparing(false);
@@ -82,11 +108,15 @@ export default function HomePage() {
     setStep("loading_summary");
     setBannerError(null);
     try {
-      const res = await fetch(`${API_BASE}/api/round/summary`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ config, transcript }),
-      });
+      const res = await fetchWithTimeout(
+        `${API_BASE}/api/round/summary`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ config, transcript }),
+        },
+        45000
+      );
       if (!res.ok) {
         const parsedErr = await parseBackendError(res, "Nie udało się pobrać podsumowania.");
         setBannerError(parsedErr);
