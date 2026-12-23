@@ -2,7 +2,7 @@ import React from "react";
 import type { ContinueRoundPlan, RoundSummaryPayload } from "../lib/vocabQueue";
 import { PrintableA4Summary } from "./PrintableA4Summary";
 
-interface FeedbackViewProps {
+export interface FeedbackViewProps {
   roundNumber: number;
   topic: string;
   level: string;
@@ -82,3 +82,5 @@ export const FeedbackView: React.FC<FeedbackViewProps> = ({
     </section>
   );
 };
+
+export default FeedbackView;
