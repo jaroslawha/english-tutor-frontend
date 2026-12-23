@@ -1,32 +1,45 @@
-import React from "react";
-import type { ContinueRoundPlan, RoundSummaryPayload } from "../lib/vocabQueue";
+import React, { useMemo } from "react";
+import type { RoundConfig } from "../lib/security";
+import {
+  buildContinueRoundPlan,
+  type ContinueRoundPlan,
+  type RoundSummaryPayload,
+} from "../lib/vocabQueue";
 import { PrintableA4Summary } from "./PrintableA4Summary";
 
 export interface FeedbackViewProps {
-  roundNumber: number;
-  topic: string;
-  level: string;
-  durationSeconds: number;
+  config: RoundConfig;
   summary: RoundSummaryPayload;
-  continuePlan: ContinueRoundPlan;
-  onContinueTopic: (plan: ContinueRoundPlan) => void;
-  onRestartForm: () => void;
+  previousBacklog?: string[];
+  onContinueSameTopic: (plan: ContinueRoundPlan) => void;
+  onStartNewEdited: () => void;
   onRetrySummary?: () => void;
   isRetrying?: boolean;
 }
 
 export const FeedbackView: React.FC<FeedbackViewProps> = ({
-  roundNumber,
-  topic,
-  level,
-  durationSeconds,
+  config,
   summary,
-  continuePlan,
-  onContinueTopic,
-  onRestartForm,
+  previousBacklog = [],
+  onContinueSameTopic,
+  onStartNewEdited,
   onRetrySummary,
   isRetrying = false,
 }) => {
+  const continuePlan = useMemo(
+    () =>
+      buildContinueRoundPlan({
+        currentRoundNumber: config.round_number,
+        topic: config.topic,
+        level: config.level,
+        durationSeconds: config.duration_seconds,
+        previousBacklog,
+        roundVocabulary: config.vocabulary ?? [],
+        summary,
+      }),
+    [config, previousBacklog, summary]
+  );
+
   const handlePrintPdf = () => {
     window.print();
   };
@@ -34,11 +47,11 @@ export const FeedbackView: React.FC<FeedbackViewProps> = ({
   return (
     <section className="summary-shell">
       <header className="summary-header no-print">
-        <span className="pill">Feedback po rundzie #{roundNumber} · Język polski</span>
+        <span className="pill">Feedback po rundzie #{config.round_number} · Język polski</span>
         <h1>Podsumowanie rozmowy</h1>
         <p className="meta">
-          Temat: <strong>{topic}</strong> ({level}) · Czas: {durationSeconds}s · Tury:{" "}
-          {summary.turns_count ?? 0}
+          Temat: <strong>{config.topic}</strong> ({config.level}) · Czas:{" "}
+          {config.duration_seconds}s · Tury: {summary.turns_count ?? 0}
         </p>
 
         <div className="actions-row">
@@ -59,22 +72,22 @@ export const FeedbackView: React.FC<FeedbackViewProps> = ({
       </header>
 
       <PrintableA4Summary
-        roundNumber={roundNumber}
-        topic={topic}
-        level={level}
-        durationSeconds={durationSeconds}
+        roundNumber={config.round_number}
+        topic={config.topic}
+        level={config.level}
+        durationSeconds={config.duration_seconds}
         summary={summary}
         continuePlan={continuePlan}
       />
 
       <footer className="summary-footer no-print">
-        <button type="button" className="btn-secondary" onClick={onRestartForm}>
+        <button type="button" className="btn-secondary" onClick={onStartNewEdited}>
           Rozpocznij nową rozmowę (edytuj formularz i słówka)
         </button>
         <button
           type="button"
           className="btn-primary"
-          onClick={() => onContinueTopic(continuePlan)}
+          onClick={() => onContinueSameTopic(continuePlan)}
         >
           Kontynuuj rozmowę na ten temat →
         </button>
