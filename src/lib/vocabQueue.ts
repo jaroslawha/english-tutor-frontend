@@ -1,10 +1,15 @@
 import type { RoundSummary } from "./security";
 
 export interface VocabularyReviewItem {
-  word: string;
+  // Format z src/lib/security.ts
+  item?: string;
+  english_equivalent?: string;
+  status?: string;
+  tip_pl?: string;
+  // Format rozszerzony / z backendu
+  word?: string;
   meaning_pl?: string;
-  mastered: boolean;
-  status?: "opanowane" | "do_powtorki";
+  mastered?: boolean;
   example_en?: string;
 }
 
@@ -17,7 +22,10 @@ export interface RoundCorrection {
   note_pl?: string;
 }
 
-export type RoundSummaryPayload = Omit<RoundSummary, "corrections"> & {
+export type RoundSummaryPayload = Omit<
+  RoundSummary,
+  "corrections" | "vocabulary_review"
+> & {
   overall_score?: number;
   summary?: string;
   is_short_transcript?: boolean;
@@ -47,6 +55,32 @@ export interface ContinueRoundPlan {
 
 const normalizeKey = (w: string) => w.trim().toLowerCase().replace(/\s+/g, " ");
 
+export function getVocabWord(item: VocabularyReviewItem): string {
+  return (item.word ?? item.item ?? "").trim();
+}
+
+export function isVocabMastered(item: VocabularyReviewItem): boolean {
+  if (typeof item.mastered === "boolean") {
+    return item.mastered;
+  }
+  const st = (item.status ?? "").trim().toLowerCase();
+  return (
+    st === "opanowane" ||
+    st === "mastered" ||
+    st === "used" ||
+    st === "ok"
+  );
+}
+
+export function getVocabMeaning(item: VocabularyReviewItem): string {
+  return (
+    item.meaning_pl ??
+    item.english_equivalent ??
+    item.tip_pl ??
+    ""
+  ).trim();
+}
+
 export function buildContinueRoundPlan(params: {
   currentRoundNumber: number;
   topic: string;
@@ -68,8 +102,9 @@ export function buildContinueRoundPlan(params: {
 
   const masteredSet = new Set<string>();
   for (const item of summary.vocabulary_review ?? []) {
-    if (item.mastered && item.word) {
-      masteredSet.add(normalizeKey(item.word));
+    const label = getVocabWord(item);
+    if (isVocabMastered(item) && label) {
+      masteredSet.add(normalizeKey(label));
     }
   }
   for (const w of summary.vocabulary_used ?? []) {
