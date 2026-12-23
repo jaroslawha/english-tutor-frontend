@@ -1,5 +1,11 @@
 import React from "react";
-import type { ContinueRoundPlan, RoundSummaryPayload } from "../lib/vocabQueue";
+import {
+  getVocabMeaning,
+  getVocabWord,
+  isVocabMastered,
+  type ContinueRoundPlan,
+  type RoundSummaryPayload,
+} from "../lib/vocabQueue";
 
 export interface PrintableA4SummaryProps {
   roundNumber: number;
@@ -63,15 +69,21 @@ export const PrintableA4Summary: React.FC<PrintableA4SummaryProps> = ({
           <h3>Słownictwo (min. 1 użycie = opanowane)</h3>
           {vocabReview.length > 0 ? (
             <ul className="vocab-list">
-              {vocabReview.map((item, idx) => (
-                <li key={idx}>
-                  <strong>{item.word}</strong>{" "}
-                  <span className={item.mastered ? "tag-ok" : "tag-todo"}>
-                    {item.mastered ? "opanowane" : "do powtórki"}
-                  </span>
-                  {item.meaning_pl ? ` — ${item.meaning_pl}` : ""}
-                </li>
-              ))}
+              {vocabReview.map((item, idx) => {
+                const word = getVocabWord(item);
+                const mastered = isVocabMastered(item);
+                const meaning = getVocabMeaning(item);
+                if (!word && !meaning) return null;
+                return (
+                  <li key={idx}>
+                    {word && <strong>{word}</strong>}{" "}
+                    <span className={mastered ? "tag-ok" : "tag-todo"}>
+                      {mastered ? "opanowane" : "do powtórki"}
+                    </span>
+                    {meaning ? ` — ${meaning}` : ""}
+                  </li>
+                );
+              })}
             </ul>
           ) : (
             <p className="muted">Brak słów docelowych w tej rundzie.</p>
