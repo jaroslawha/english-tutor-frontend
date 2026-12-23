@@ -1,7 +1,7 @@
 import React from "react";
 import type { ContinueRoundPlan, RoundSummaryPayload } from "../lib/vocabQueue";
 
-interface PrintableA4SummaryProps {
+export interface PrintableA4SummaryProps {
   roundNumber: number;
   topic: string;
   level: string;
@@ -126,3 +126,5 @@ export const PrintableA4Summary: React.FC<PrintableA4SummaryProps> = ({
     </article>
   );
 };
+
+export default PrintableA4Summary;
