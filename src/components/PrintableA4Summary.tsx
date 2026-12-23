@@ -83,13 +83,18 @@ export const PrintableA4Summary: React.FC<PrintableA4SummaryProps> = ({
         <div className="box">
           <h3>Poprawki i lepsze sformułowania</h3>
           <ul className="corrections-list">
-            {corrections.slice(0, 4).map((corr, idx) => (
-              <li key={idx}>
-                {corr.original && <span className="orig">Było: „{corr.original}”</span>}{" "}
-                {corr.better && <strong className="better">→ Lepiej: „{corr.better}”</strong>}
-                {corr.note_pl && <span className="note"> ({corr.note_pl})</span>}
-              </li>
-            ))}
+            {corrections.slice(0, 4).map((corr, idx) => {
+              const original = corr.user_said ?? corr.original ?? "";
+              const better = corr.better_english ?? corr.better ?? "";
+              const note = corr.explanation_pl ?? corr.note_pl ?? "";
+              return (
+                <li key={idx}>
+                  {original && <span className="orig">Było: „{original}”</span>}{" "}
+                  {better && <strong className="better">→ Lepiej: „{better}”</strong>}
+                  {note && <span className="note"> ({note})</span>}
+                </li>
+              );
+            })}
           </ul>
         </div>
       )}
