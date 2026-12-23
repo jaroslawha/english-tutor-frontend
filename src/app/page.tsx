@@ -13,8 +13,17 @@ interface BannerErrorState {
   message: string;
 }
 
-const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/$/, "");
-const WS_BASE = (process.env.NEXT_PUBLIC_WS_URL || "ws://localhost:8000").replace(/\/$/, "");
+const rawApiBase =
+  process.env.NEXT_PUBLIC_BACKEND_URL ||
+  process.env.NEXT_PUBLIC_API_URL ||
+  "http://localhost:8000";
+
+const API_BASE = rawApiBase.replace(/\/$/, "");
+
+const WS_BASE = (
+  process.env.NEXT_PUBLIC_WS_URL ||
+  API_BASE.replace(/^https:\/\//i, "wss://").replace(/^http:\/\//i, "ws://")
+).replace(/\/$/, "");
 
 const DEFAULT_CONFIG: RoundConfig = {
   level: "A2",
@@ -80,7 +89,6 @@ export default function HomePage() {
       try {
         res = await fetchWithTimeout(`${API_BASE}/api/session/prepare`, requestInit, 25000);
       } catch {
-        // Jedno krótkie ponowienie na wypadek wybudzania instancji na Renderze
         await new Promise((r) => setTimeout(r, 1500));
         res = await fetchWithTimeout(`${API_BASE}/api/session/prepare`, requestInit, 35000);
       }
@@ -96,8 +104,7 @@ export default function HomePage() {
     } catch {
       setBannerError({
         code: "NETWORK_ERROR",
-        message:
-          "Błąd połączenia z backendem (po próbie ponowienia). Sprawdź status usługi na Renderze i połączenie sieciowe.",
+        message: `Błąd połączenia z backendem (${API_BASE}). Sprawdź, czy serwer na Renderze jest aktywny.`,
       });
     } finally {
       setIsPreparing(false);
