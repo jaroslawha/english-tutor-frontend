@@ -1,3 +1,5 @@
+import type { RoundSummary } from "./security";
+
 export interface VocabularyReviewItem {
   word: string;
   meaning_pl?: string;
@@ -7,12 +9,15 @@ export interface VocabularyReviewItem {
 }
 
 export interface RoundCorrection {
-  original: string;
-  better: string;
+  user_said?: string;
+  better_english?: string;
+  explanation_pl?: string;
+  original?: string;
+  better?: string;
   note_pl?: string;
 }
 
-export interface RoundSummaryPayload {
+export type RoundSummaryPayload = Omit<RoundSummary, "corrections"> & {
   overall_score?: number;
   summary?: string;
   is_short_transcript?: boolean;
@@ -27,31 +32,21 @@ export interface RoundSummaryPayload {
   next_round_tip?: string;
   turns_count?: number;
   transcript_fallback?: Array<{ speaker?: string; text?: string }>;
-}
+};
 
 export interface ContinueRoundPlan {
   nextRoundNumber: number;
   topic: string;
   level: string;
   durationSeconds: number;
-  /** Dokładnie 4 słowa do bieżącej kolejnej rundy: najpierw zaległe, potem nowe */
   roundVocabulary: string[];
-  /** Pełna lista zaległych nieopanowanych słów (w tym te >4, czekające na kolejne rundy) */
   pendingBacklog: string[];
-  /** Zdania do powtórzenia przekazane do kolejnej rundy */
   sentencesToRepeat: string[];
-  /** Wskazówka na kolejną rundę */
   nextRoundTip: string;
 }
 
 const normalizeKey = (w: string) => w.trim().toLowerCase().replace(/\s+/g, " ");
 
-/**
- * Aktualizuje pulę zaległych słów po rundzie:
- * - słowo uznajemy za opanowane po >=1 poprawnym użyciu (mastered === true),
- * - wszystkie nieopanowane słowa (stare i nowe) zostają w kolejce do opanowania,
- * - zwraca plan z pakietem 4 słów do "Kontynuuj rozmowę na ten temat".
- */
 export function buildContinueRoundPlan(params: {
   currentRoundNumber: number;
   topic: string;
@@ -93,11 +88,9 @@ export function buildContinueRoundPlan(params: {
     target.push(clean);
   };
 
-  // 1. Najpierw zaległe słowa z poprzednich rund, które nadal nie są opanowane
   for (const w of previousBacklog) {
     pushUnique(backlogOrdered, seenBacklog, w);
   }
-  // 2. Potem nieopanowane słowa z bieżącej rundy
   for (const w of summary.unmastered_vocabulary ?? []) {
     pushUnique(backlogOrdered, seenBacklog, w);
   }
@@ -105,16 +98,10 @@ export function buildContinueRoundPlan(params: {
     pushUnique(backlogOrdered, seenBacklog, w);
   }
 
-  // 3. Pakiet 4 słów na następną rundę: najpierw zaległe (max 4), potem nowe do 4
   const roundQueue: string[] = backlogOrdered.slice(0, 4);
   const queueKeys = new Set(roundQueue.map(normalizeKey));
 
-  const candidateNewWords = [
-    ...(summary.next_round_words ?? []),
-    ...(summary.vocabulary_review ?? [])
-      .filter((v) => v.mastered)
-      .map((v) => `${v.word} (wariant)`),
-  ];
+  const candidateNewWords = [...(summary.next_round_words ?? [])];
 
   for (const cand of candidateNewWords) {
     if (roundQueue.length >= 4) break;
